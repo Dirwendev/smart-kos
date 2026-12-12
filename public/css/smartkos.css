@@ -1,0 +1,36 @@
+/* Komponen UI Smart Kos (dipakai bersama Tailwind CDN untuk utilitas layout) */
+:root { --brand: #0f766e; --brand-dark: #115e59; }
+body { font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; }
+.card { background: #fff; border: 1px solid #e5e7eb; border-radius: .75rem; padding: 1.25rem; }
+.card-title { font-weight: 600; color: #111827; margin-bottom: .75rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.btn { display: inline-flex; align-items: center; gap: .375rem; padding: .5rem .9rem; border-radius: .5rem; font-size: .875rem; font-weight: 500; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: background .15s; }
+.btn-primary { background: var(--brand); color: #fff; } .btn-primary:hover { background: var(--brand-dark); }
+.btn-secondary { background: #fff; color: #374151; border-color: #d1d5db; } .btn-secondary:hover { background: #f3f4f6; }
+.btn-danger { background: #dc2626; color: #fff; } .btn-danger:hover { background: #b91c1c; }
+.btn-warning { background: #f59e0b; color: #fff; } .btn-warning:hover { background: #d97706; }
+.btn-sm { padding: .3rem .6rem; font-size: .8rem; }
+.label { display: block; font-size: .8rem; font-weight: 600; color: #374151; margin-bottom: .25rem; }
+.input { width: 100%; border: 1px solid #d1d5db; border-radius: .5rem; padding: .5rem .7rem; font-size: .9rem; background: #fff; }
+.input:focus { outline: 2px solid #99f6e4; border-color: var(--brand); }
+.hint { font-size: .75rem; color: #6b7280; margin-top: .25rem; }
+.error { font-size: .75rem; color: #dc2626; margin-top: .25rem; }
+.table { width: 100%; font-size: .875rem; border-collapse: collapse; }
+.table th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; padding: .6rem .75rem; border-bottom: 1px solid #e5e7eb; background: #f9fafb; }
+.table td { padding: .65rem .75rem; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+.table tr:hover td { background: #fafafa; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.badge { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 600; }
+.badge-green { background: #dcfce7; color: #166534; } .badge-red { background: #fee2e2; color: #991b1b; }
+.badge-yellow { background: #fef3c7; color: #92400e; } .badge-gray { background: #f3f4f6; color: #374151; }
+.badge-blue { background: #dbeafe; color: #1e40af; }
+.stat-label { font-size: .78rem; color: #6b7280; } .stat-value { font-size: 1.45rem; font-weight: 700; color: #111827; margin-top: .15rem; }
+.nav-link { display: flex; align-items: center; gap: .6rem; padding: .55rem .8rem; border-radius: .5rem; color: #d1d5db; font-size: .9rem; }
+.nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }
+.nav-link.active { background: var(--brand); color: #fff; }
+.nav-section { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: #6b7280; padding: .9rem .8rem .3rem; }
+.cam-frame { aspect-ratio: 16/9; background: #111827; border-radius: .5rem; overflow: hidden; position: relative; }
+.cam-frame > img, .cam-frame > video, .cam-frame > iframe { width: 100%; height: 100%; object-fit: cover; border: 0; }
+.live-dot { width: .55rem; height: .55rem; border-radius: 999px; background: #ef4444; display: inline-block; animation: pulse 1.4s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.pagination nav { display: flex; gap: .25rem; }
+@media print { .no-print { display: none !important; } body { background: #fff !important; } }
