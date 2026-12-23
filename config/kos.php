@@ -26,6 +26,33 @@ return [
     // Isi data demo (penghuni, tagihan 6 bulan, CCTV) saat db:seed
     'seed_demo' => (bool) env('KOS_SEED_DEMO', true),
 
+    // Wajib verifikasi email untuk akun penyewa yang mendaftar sendiri.
+    // Kosong (default) = otomatis: wajib jika MAIL_MAILER sudah SMTP sungguhan (bukan log/array).
+    // Isi true/false untuk memaksa.
+    'verify_email' => env('KOS_VERIFY_EMAIL'),
+
+    // Backup database: jumlah file backup terbaru yang disimpan
+    'backup_keep' => (int) env('KOS_BACKUP_KEEP', 14),
+    // Lokasi program mysqldump (hanya dipakai bila database MySQL/MariaDB)
+    'mysqldump_path' => env('KOS_MYSQLDUMP', 'mysqldump'),
+
+    /*
+    | Pengingat tagihan otomatis (perintah kos:send-reminders, dijadwalkan harian).
+    | Dikirim lewat email penyewa (bila ada) dan ringkasan ke Telegram pemilik.
+    | WhatsApp tetap manual: halaman Pengingat menyiapkan tautan siap kirim.
+    */
+    'reminders' => [
+        'enabled' => (bool) env('KOS_REMINDERS', true),
+        // Mulai mengingatkan N hari sebelum jatuh tempo
+        'before_days' => (int) env('KOS_REMINDER_BEFORE', 3),
+        // Ulangi pengingat setiap N hari selama belum lunas
+        'repeat_days' => max(1, (int) env('KOS_REMINDER_REPEAT', 3)),
+        // Batas jumlah pengingat per tagihan (agar tidak menjadi spam)
+        'max_count' => (int) env('KOS_REMINDER_MAX', 5),
+        // Jam kirim harian (format HH:MM)
+        'time' => env('KOS_REMINDER_TIME', '08:00'),
+    ],
+
     // Keuangan (semua nominal dalam Rupiah, bilangan bulat)
     'currency' => env('KOS_CURRENCY', 'IDR'),
     'default_rent' => (int) env('KOS_DEFAULT_RENT', 800000),

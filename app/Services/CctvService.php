@@ -26,12 +26,14 @@ class CctvService
 
         $timeout = (int) config('kos.cctv.timeout', 5);
 
+        $verify = ! $this->maySkipTlsVerification($camera, $url);
+
         try {
-            $request = Http::timeout($timeout)->withOptions(['verify' => false]);
+            $request = Http::timeout($timeout)->withOptions(['verify' => $verify]);
             if (filled($camera->username)) {
                 $response = $request->withBasicAuth($camera->username, (string) $camera->password)->get($url);
                 if ($response->status() === 401) {
-                    $response = Http::timeout($timeout)->withOptions(['verify' => false])
+                    $response = Http::timeout($timeout)->withOptions(['verify' => $verify])
                         ->withDigestAuth($camera->username, (string) $camera->password)->get($url);
                 }
             } else {
@@ -44,6 +46,28 @@ class CctvService
 
             return null;
         }
+    }
+
+    /**
+     * Sertifikat HTTPS dilewati HANYA bila pemilik mengizinkannya untuk kamera ini
+     * DAN alamatnya jaringan lokal (IP privat / .local / localhost). Kamera di internet
+     * publik selalu diverifikasi, supaya kredensial kamera tidak bisa disadap.
+     */
+    public function maySkipTlsVerification(Camera $camera, string $url): bool
+    {
+        if (! $camera->insecure_tls) {
+            return false;
+        }
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if ($host === '') {
+            return false;
+        }
+        if ($host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.lan')) {
+            return true;
+        }
+
+        return filter_var($host, FILTER_VALIDATE_IP) !== false
+            && filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
     }
 
     /** Catat kejadian keamanan & kirim notifikasi bila perlu. */

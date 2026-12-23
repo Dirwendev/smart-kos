@@ -25,7 +25,7 @@
                 <td class="num">{{ rupiah($lease->monthly_rent) }}</td>
                 <td class="num">{{ rupiah($lease->deposit) }} @if ($lease->deposit_returned)<span class="badge badge-gray">kembali</span>@endif</td>
                 <td><span class="badge {{ $lease->status === 'active' ? 'badge-green' : 'badge-gray' }}">{{ $lease->status === 'active' ? 'Aktif' : 'Selesai' }}</span></td>
-                <td class="text-right"><a class="btn btn-secondary btn-sm" href="{{ route('leases.edit', $lease) }}">Ubah</a> @if ($lease->status === 'active')<a class="btn btn-secondary btn-sm" href="{{ route('rooms.show', $lease->room) }}">Check-out</a>@endif</td>
+                <td class="text-right"><a class="btn btn-secondary btn-sm" href="{{ route('leases.edit', $lease) }}">Ubah</a> @if ($lease->status === 'active')<a class="btn btn-secondary btn-sm" href="{{ route('rooms.show', $lease->room) }}#checkout">Check-out</a>@endif</td>
             </tr>
         @empty
             <tr><td colspan="8" class="text-gray-500">Belum ada data sewa.</td></tr>

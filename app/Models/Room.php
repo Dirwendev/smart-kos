@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Room extends Model
 {
-    use HasFactory;
+    use Auditable, HasFactory;
 
     protected $fillable = ['code', 'name', 'floor', 'size', 'monthly_rent', 'facilities', 'under_maintenance', 'notes'];
 

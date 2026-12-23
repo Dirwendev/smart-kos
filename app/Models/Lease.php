@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Lease extends Model
 {
-    use HasFactory;
+    use Auditable, HasFactory;
 
     protected $fillable = ['room_id', 'tenant_id', 'start_date', 'end_date', 'monthly_rent', 'deposit', 'deposit_returned', 'status', 'notes'];
 

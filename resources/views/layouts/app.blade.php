@@ -19,6 +19,7 @@
         ['Sewa / Check-in', 'leases.index', '🔑', 'leases.*'],
         ['Keuangan', null],
         ['Tagihan', 'invoices.index', '🧾', 'invoices.*'],
+        ['Pengingat Tagihan', 'reminders.index', '🔔', 'reminders.*'],
         ['Pembayaran', 'payments.index', '💵', 'payments.*'],
         ['Listrik & Air', 'utilities.index', '⚡', 'utilities.*'],
         ['Pengeluaran', 'expenses.index', '📤', 'expenses.*'],
@@ -33,6 +34,8 @@
             ['Kamera CCTV', 'cameras.index', '🎥', 'cameras.*'],
             ['Pengaturan Kos', 'settings.edit', '⚙️', 'settings.*'],
             ['Pengguna', 'users.index', '👥', 'users.*'],
+            ['Jejak Audit', 'audit.index', '🕵️', 'audit.*'],
+            ['Backup Data', 'backups.index', '💾', 'backups.*'],
         ]);
     }
     $unackCount = \App\Models\SecurityEvent::unacknowledged()->count();
@@ -67,6 +70,7 @@
                 <div class="font-medium">{{ auth()->user()->name }}</div>
                 <div class="text-xs text-gray-500">{{ \App\Models\User::ROLES[auth()->user()->role] ?? auth()->user()->role }}</div>
             </div>
+            <a href="{{ route('account.password.edit') }}" class="btn btn-secondary btn-sm" title="Ubah password">🔐</a>
             <form method="POST" action="{{ route('logout') }}">@csrf <button class="btn btn-secondary btn-sm">Keluar</button></form>
         </header>
 
@@ -76,6 +80,33 @@
         </main>
     </div>
 </div>
+{{-- Konfirmasi di dalam halaman: confirm() bawaan diblokir sebagian browser/panel pratinjau --}}
+<dialog id="confirm-dialog" class="m-auto rounded-xl p-5 w-full max-w-sm shadow-xl backdrop:bg-black/50">
+    <p id="confirm-message" class="mb-4"></p>
+    <form method="dialog" class="flex justify-end gap-2">
+        <button class="btn btn-secondary" value="batal" autofocus>Batal</button>
+        <button class="btn btn-danger" value="ya">Ya, lanjutkan</button>
+    </form>
+</dialog>
+<script>
+    (() => {
+        const dialog = document.getElementById('confirm-dialog');
+        let pending = null;
+        document.addEventListener('submit', (event) => {
+            const form = event.target;
+            if (!form.dataset.confirm) return;
+            event.preventDefault();
+            pending = form;
+            document.getElementById('confirm-message').textContent = form.dataset.confirm;
+            dialog.returnValue = '';
+            dialog.showModal();
+        });
+        dialog.addEventListener('close', () => {
+            if (dialog.returnValue === 'ya') pending?.submit();
+            pending = null;
+        });
+    })();
+</script>
 @stack('scripts')
 </body>
 </html>

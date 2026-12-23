@@ -41,7 +41,7 @@
     </div>
     <div class="flex gap-2"><button class="btn btn-primary">Simpan Pengaturan</button></div>
 </form>
-<form method="POST" action="{{ route('settings.reset') }}" onsubmit="return confirm('Kembalikan semua pengaturan ke nilai .env?')">@csrf<button class="btn btn-secondary btn-sm">Reset ke nilai .env</button></form>
+<form method="POST" action="{{ route('settings.reset') }}" data-confirm="Kembalikan semua pengaturan ke nilai .env?">@csrf<button class="btn btn-secondary btn-sm">Reset ke nilai .env</button></form>
 
 <div class="card max-w-4xl text-sm">
     <div class="card-title">Konfigurasi Programmer (.env / config/kos.php)</div>

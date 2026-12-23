@@ -7,6 +7,7 @@ use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PaymentController extends Controller
 {
@@ -28,16 +29,26 @@ class PaymentController extends Controller
         abort_if($invoice->status === 'void', 422, 'Tagihan dibatalkan.');
 
         $data = $request->validate([
-            'paid_at' => ['required', 'date'],
-            'amount' => ['required', 'integer', 'min:1', 'max:'.max(1, $invoice->balance)],
+            'paid_at' => ['required', 'date', 'before_or_equal:today'],
+            'amount' => ['required', 'integer', 'min:1'],
             'method' => ['required', Rule::in(array_keys(config('kos.payment_methods')))],
             'reference' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:500'],
-        ], ['amount.max' => 'Nominal melebihi sisa tagihan ('.rupiah($invoice->balance).').']);
+        ], ['paid_at.before_or_equal' => 'Tanggal pembayaran tidak boleh di masa depan.']);
 
+        // Sisa tagihan dihitung ulang dari data pembayaran di dalam transaksi yang mengunci tagihan,
+        // sehingga dua pembayaran yang masuk bersamaan tidak bisa sama-sama lolos dan melebihi total.
         DB::transaction(function () use ($invoice, $data, $request) {
-            $invoice->payments()->create([...$data, 'received_by' => $request->user()->id]);
-            $invoice->recalculate()->save();
+            $locked = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            abort_if($locked->status === 'void', 422, 'Tagihan dibatalkan.');
+
+            $balance = max(0, $locked->total - (int) $locked->payments()->sum('amount'));
+            if ($data['amount'] > $balance) {
+                throw ValidationException::withMessages(['amount' => 'Nominal melebihi sisa tagihan ('.rupiah($balance).').']);
+            }
+
+            $locked->payments()->create([...$data, 'received_by' => $request->user()->id]);
+            $locked->recalculate()->save();
         });
 
         return back()->with('success', 'Pembayaran '.rupiah($data['amount']).' dicatat.');
@@ -45,8 +56,8 @@ class PaymentController extends Controller
 
     public function destroy(Payment $payment)
     {
-        $invoice = $payment->invoice;
-        DB::transaction(function () use ($payment, $invoice) {
+        DB::transaction(function () use ($payment) {
+            $invoice = Invoice::whereKey($payment->invoice_id)->lockForUpdate()->firstOrFail();
             $payment->delete();
             $invoice->recalculate()->save();
         });

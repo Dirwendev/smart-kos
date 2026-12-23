@@ -20,6 +20,8 @@ class AppPagesTest extends TestCase
     {
         parent::setUp();
         $this->seed();
+        // Akun bawaan wajib ganti password (dites di AccountSecurityTest); di sini dilewati
+        User::query()->update(['must_change_password' => false]);
     }
 
     public function test_guest_is_redirected_to_login_and_owner_can_log_in(): void
@@ -27,6 +29,49 @@ class AppPagesTest extends TestCase
         $this->get('/')->assertRedirect('/login');
         $this->post('/login', ['email' => 'owner@smartkos.test', 'password' => 'password'])->assertRedirect('/');
         $this->assertAuthenticated();
+    }
+
+    public function test_account_pages_are_not_cached_and_logout_ends_the_session(): void
+    {
+        $owner = User::where('role', 'owner')->first();
+        $cache = $this->actingAs($owner)->get('/')->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cache);
+
+        $this->post('/logout')->assertRedirect('/login');
+        $this->assertGuest();
+        $this->get('/')->assertRedirect('/login');
+    }
+
+    public function test_checkout_ends_the_lease_and_frees_the_room(): void
+    {
+        $owner = User::where('role', 'owner')->first();
+        $lease = Lease::active()->first();
+
+        $this->actingAs($owner)->post("/leases/{$lease->id}/checkout", ['end_date' => now()->toDateString()])
+            ->assertRedirect("/rooms/{$lease->room_id}")->assertSessionHasNoErrors();
+
+        $this->assertSame('ended', $lease->fresh()->status);
+        $this->assertSame('tersedia', Room::find($lease->room_id)->status);
+    }
+
+    public function test_tenant_can_be_deleted_only_without_active_lease_or_invoices(): void
+    {
+        $owner = User::where('role', 'owner')->first();
+        $billed = Invoice::first()->tenant;
+
+        $this->actingAs($owner)->delete("/tenants/{$billed->id}")->assertSessionHas('error');
+        $this->assertModelExists($billed);
+
+        // Sudah check-out dan belum pernah ditagih: boleh dihapus
+        $tenant = Tenant::create(['name' => 'Tanpa Tagihan']);
+        $lease = Lease::create([
+            'tenant_id' => $tenant->id, 'room_id' => Room::first()->id, 'start_date' => now()->toDateString(),
+            'end_date' => now()->toDateString(), 'monthly_rent' => 1000, 'deposit' => 0, 'status' => 'ended',
+        ]);
+
+        $this->actingAs($owner)->delete("/tenants/{$tenant->id}")->assertSessionHas('success');
+        $this->assertModelMissing($tenant);
+        $this->assertModelMissing($lease);
     }
 
     public function test_every_menu_page_renders_for_owner(): void
@@ -39,7 +84,7 @@ class AppPagesTest extends TestCase
             '/', '/rooms', "/rooms/{$room}", "/rooms/{$room}/edit", '/tenants', '/tenants/create', "/tenants/{$tenant}",
             '/leases', '/leases/create', "/leases/{$lease}/edit", '/invoices', "/invoices/{$invoice->id}", "/invoices/{$invoice->id}/print",
             '/payments', '/utilities', '/utilities/create', '/expenses', '/expenses/create', '/reports',
-            '/cctv', '/cctv/events', '/cameras', '/cameras/create', "/cameras/{$camera}/edit", '/settings', '/users', '/users/create',
+            '/cctv', '/cctv/events', '/cameras', '/cameras/create', "/cameras/{$camera}/edit", '/settings', '/users', '/users/create', '/audit', '/backups',
         ];
         foreach ($pages as $page) {
             $this->assertSame(200, $this->actingAs($owner)->get($page)->status(), "Halaman {$page} gagal");

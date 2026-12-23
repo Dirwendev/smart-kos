@@ -60,7 +60,19 @@ class InvoiceController extends Controller
             'due_date' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
-        $invoice->fill($data)->recalculate()->save();
+        if ($invoice->status === 'void') {
+            return back()->with('error', 'Tagihan yang sudah dibatalkan tidak dapat diubah.');
+        }
+
+        $invoice->fill($data)->recalculate();
+        // Total baru tidak boleh lebih kecil dari yang sudah dibayar (akan jadi kelebihan bayar)
+        if ($invoice->total < $invoice->paid_amount) {
+            return back()->withInput()->with('error', sprintf(
+                'Total tagihan (%s) tidak boleh lebih kecil dari yang sudah dibayar (%s). Ubah atau hapus pembayarannya terlebih dahulu.',
+                rupiah($invoice->total), rupiah($invoice->paid_amount)
+            ));
+        }
+        $invoice->save();
 
         return back()->with('success', 'Tagihan diperbarui.');
     }

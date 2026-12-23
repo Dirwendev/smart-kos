@@ -24,7 +24,7 @@ class LeaseController extends Controller
     {
         $rooms = Room::with('activeLease')->where('under_maintenance', false)->orderBy('code')->get()
             ->filter(fn (Room $r) => ! $r->activeLease);
-        $tenants = Tenant::whereDoesntHave('leases', fn ($q) => $q->where('status', 'active'))->orderBy('name')->get();
+        $tenants = Tenant::listed()->whereDoesntHave('leases', fn ($q) => $q->where('status', 'active'))->orderBy('name')->get();
 
         return view('leases.create', [
             'rooms' => $rooms,

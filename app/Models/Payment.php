@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Payment extends Model
 {
-    use HasFactory;
+    use Auditable, HasFactory;
 
     protected $fillable = ['invoice_id', 'paid_at', 'amount', 'method', 'reference', 'notes', 'received_by'];
 

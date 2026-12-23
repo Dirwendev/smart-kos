@@ -12,7 +12,7 @@
         <a target="_blank" class="btn btn-secondary" href="https://wa.me/{{ $invoice->tenant->whatsapp_number }}?text={{ rawurlencode($msg) }}">💬 Kirim pengingat WA</a>
     @endif
     @if ($invoice->status !== 'void' && $invoice->payments->isEmpty())
-        <form method="POST" action="{{ route('invoices.void', $invoice) }}" onsubmit="return confirm('Batalkan tagihan ini?')">@csrf<button class="btn btn-warning">Batalkan tagihan</button></form>
+        <form method="POST" action="{{ route('invoices.void', $invoice) }}" data-confirm="Batalkan tagihan ini?">@csrf<button class="btn btn-warning">Batalkan tagihan</button></form>
         @include('partials.delete', ['action' => route('invoices.destroy', $invoice), 'label' => 'Hapus tagihan'])
     @endif
 </div>

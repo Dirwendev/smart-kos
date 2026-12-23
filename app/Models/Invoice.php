@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Invoice extends Model
 {
-    use HasFactory;
+    use Auditable, HasFactory;
 
     public const STATUSES = [
         'unpaid' => 'Belum Bayar',
@@ -36,6 +36,8 @@ class Invoice extends Model
             'discount' => 'integer',
             'total' => 'integer',
             'paid_amount' => 'integer',
+            'last_reminded_at' => 'datetime',
+            'reminder_count' => 'integer',
         ];
     }
 

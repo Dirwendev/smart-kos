@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Camera extends Model
 {
-    use HasFactory;
+    use Auditable, HasFactory;
 
     public const STREAM_TYPES = [
         'snapshot' => 'Snapshot JPEG (via proxy server)',
@@ -19,7 +19,7 @@ class Camera extends Model
 
     protected $fillable = [
         'code', 'name', 'location', 'stream_type', 'stream_url', 'snapshot_url',
-        'username', 'password', 'is_active', 'sort_order', 'last_seen_at', 'last_status',
+        'username', 'password', 'is_active', 'insecure_tls', 'sort_order', 'last_seen_at', 'last_status',
     ];
 
     // Kredensial & URL kamera tidak pernah dikirim ke browser
@@ -33,6 +33,7 @@ class Camera extends Model
             'username' => 'encrypted',
             'password' => 'encrypted',
             'is_active' => 'boolean',
+            'insecure_tls' => 'boolean',
             'last_seen_at' => 'datetime',
         ];
     }

@@ -1,0 +1,51 @@
+SMART KOS - PANDUAN CEPAT
+=========================
+
+Kebutuhan: PHP 8.2+ (XAMPP boleh). Composer TIDAK perlu, folder vendor sudah disertakan.
+
+AKUN BAWAAN (wajib ganti password saat login pertama)
+  Pemilik : owner@smartkos.test / password
+  Admin   : admin@smartkos.test / password
+
+CARA 1 - SQLite (paling cepat, tanpa MySQL)
+  1. Buka terminal di folder ini.
+  2. php artisan serve
+  3. Buka http://localhost:8000
+  Database sudah ada di database/database.sqlite (berisi data contoh).
+
+CARA 2 - MySQL / MariaDB (XAMPP + phpMyAdmin)
+  1. Di phpMyAdmin buat database "smartkos" (utf8mb4_unicode_ci).
+  2. Pilih database itu, tab Import, pilih file database/smartkos.sql, klik Go.
+  3. Edit file .env:
+        DB_CONNECTION=mysql
+        DB_HOST=127.0.0.1
+        DB_PORT=3306
+        DB_DATABASE=smartkos
+        DB_USERNAME=root
+        DB_PASSWORD=
+  4. php artisan serve  ->  http://localhost:8000
+
+PENTING
+  - File .env di paket ini memakai APP_KEY khusus paket. Kredensial kamera contoh
+    di database dienkripsi dengan kunci itu, jadi jangan ganti APP_KEY tanpa
+    mengisi ulang database (lihat bagian produksi).
+  - Pengingat tagihan, backup harian, dan denda otomatis butuh scheduler:
+        php artisan schedule:work        (saat pengembangan)
+        * * * * * php artisan schedule:run   (cron di server)
+  - Email (lupa password, verifikasi, pengingat) masih memakai MAIL_MAILER=log:
+    isinya hanya ditulis ke storage/logs/laravel.log. Isi MAIL_* dengan SMTP asli
+    agar email benar-benar terkirim.
+  - Tampilan memuat Tailwind dan Chart.js dari CDN: butuh koneksi internet.
+
+SEBELUM DIPAKAI SUNGGUHAN (PRODUKSI)
+  1. .env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://domain-anda
+  2. Buat kunci baru dan database bersih tanpa data contoh:
+        KOS_SEED_DEMO=false  (di .env)
+        php artisan key:generate --force
+        php artisan migrate:fresh --seed --force
+  3. Login lalu ganti password akun bawaan, atur nama kos & nomor WhatsApp
+     di menu Pengaturan Kos.
+  4. Jalankan scheduler dan salin folder storage/app/private/backups ke tempat lain secara rutin.
+
+Menjalankan tes:  php artisan test tests/Feature
+Dokumentasi lengkap: README.md

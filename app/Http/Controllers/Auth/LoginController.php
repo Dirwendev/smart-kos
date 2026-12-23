@@ -38,6 +38,17 @@ class LoginController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
+        if ($request->user()->isTenant()) {
+            // Penyewa hanya boleh kembali ke tautan verifikasi emailnya; halaman lain ke portal
+            $intended = (string) $request->session()->get('url.intended');
+            if (str_contains($intended, '/verifikasi-email/')) {
+                return redirect()->intended(route('portal'));
+            }
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('portal');
+        }
+
         return redirect()->intended(route('dashboard'));
     }
 

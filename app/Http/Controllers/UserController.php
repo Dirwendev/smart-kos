@@ -24,10 +24,11 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100', 'unique:users'],
-            'role' => ['required', Rule::in(array_keys(User::ROLES))],
+            'role' => ['required', Rule::in(array_keys(User::STAFF_ROLES))],
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
-        User::create([...$data, 'is_active' => true]);
+        // Password dari pemilik hanya sementara: pengguna wajib menggantinya saat login
+        User::create([...$data, 'is_active' => true, 'must_change_password' => true]);
 
         return redirect()->route('users.index')->with('success', 'Pengguna ditambahkan.');
     }
@@ -42,11 +43,14 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100', Rule::unique('users')->ignore($user)],
-            'role' => ['required', Rule::in(array_keys(User::ROLES))],
+            // Akun penyewa tetap penyewa, akun pengelola tetap pengelola
+            'role' => ['required', Rule::in($user->isTenant() ? ['tenant'] : array_keys(User::STAFF_ROLES))],
             'password' => ['nullable', 'confirmed', Password::min(8)],
         ]);
         if (blank($data['password'])) {
             unset($data['password']);
+        } elseif (! $user->is($request->user())) {
+            $data['must_change_password'] = true;
         }
         $data['is_active'] = $request->boolean('is_active');
 

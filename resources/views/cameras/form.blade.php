@@ -19,6 +19,10 @@
         <div><label class="label">Password kamera</label><input class="input" type="password" name="password" autocomplete="new-password" placeholder="{{ $camera->exists && $camera->password ? '•••••• (kosongkan jika tidak diubah)' : '' }}"></div>
     </div>
     <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $camera->is_active))> Aktif (tampil di monitor)</label>
+    <div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="insecure_tls" value="1" @checked(old('insecure_tls', $camera->insecure_tls))> Percayai sertifikat HTTPS kamera ini (self-signed)</label>
+        <div class="hint">Aktifkan hanya jika snapshot gagal karena sertifikat HTTPS bawaan kamera. Berlaku <b>hanya</b> untuk alamat jaringan lokal (192.168.x.x, 10.x.x.x, .local); alamat internet publik tetap selalu diverifikasi.</div>
+    </div>
     <div class="flex gap-2"><button class="btn btn-primary">Simpan</button><a href="{{ route('cameras.index') }}" class="btn btn-secondary">Batal</a></div>
 </form>
 @if ($camera->exists)

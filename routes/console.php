@@ -33,6 +33,39 @@ Artisan::command('kos:cctv-check', function (CctvService $cctv) {
     }
 })->purpose('Cek status online/offline kamera CCTV');
 
+Artisan::command('kos:purge-unverified {days=7 : Umur minimal pendaftaran (hari)}', function () {
+    if (! \App\Models\User::verificationRequired()) {
+        $this->info('Verifikasi email tidak diwajibkan, tidak ada yang dihapus.');
+
+        return;
+    }
+    $users = \App\Models\User::where('role', 'tenant')->whereNull('email_verified_at')
+        ->where('created_at', '<', now()->subDays((int) $this->argument('days')))->get();
+    $removed = 0;
+    foreach ($users as $user) {
+        if ($user->tenant && $user->tenant->leases()->exists()) {
+            continue; // pernah menyewa: jangan dihapus
+        }
+        $user->tenant?->delete();
+        $user->delete();
+        $removed++;
+    }
+    $this->info("{$removed} pendaftaran yang tidak diverifikasi dihapus.");
+})->purpose('Hapus akun penyewa yang tidak memverifikasi email dalam beberapa hari');
+
+Artisan::command('kos:backup', function (\App\Services\BackupService $backups) {
+    $this->info('Backup dibuat: '.$backups->create());
+})->purpose('Buat backup database (disimpan di storage/app/private/backups)');
+
+Artisan::command('kos:send-reminders', function (\App\Services\ReminderService $reminders) {
+    $result = $reminders->run();
+    $this->info("Pengingat: {$result['emailed']} email terkirim, {$result['no_email']} tanpa email, dari {$result['total']} tagihan yang perlu diingatkan.");
+})->purpose('Kirim pengingat tagihan (email + ringkasan Telegram) untuk tagihan mendekati/lewat jatuh tempo');
+
+Schedule::command('kos:send-reminders')->dailyAt(config('kos.reminders.time', '08:00'))
+    ->when(fn () => (bool) config('kos.reminders.enabled'));
+Schedule::command('kos:backup')->dailyAt('02:00');
+Schedule::command('kos:purge-unverified')->dailyAt('03:00');
 Schedule::command('kos:generate-invoices')->monthlyOn((int) config('kos.billing.generate_on_day', 1), '06:00');
 Schedule::command('kos:apply-late-fees')->dailyAt('07:00');
 Schedule::command('kos:cctv-check')->everyFiveMinutes()->when(fn () => config('kos.cctv.enabled') && config('kos.cctv.health_check'));

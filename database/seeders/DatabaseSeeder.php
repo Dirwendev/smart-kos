@@ -23,11 +23,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        User::updateOrCreate(['email' => 'owner@smartkos.test'], [
-            'name' => 'Pemilik Kos', 'role' => 'owner', 'is_active' => true, 'password' => 'password',
+        // firstOrCreate: menjalankan seeder lagi tidak boleh mereset password yang sudah diganti.
+        // Akun bawaan wajib mengganti password saat login pertama.
+        User::firstOrCreate(['email' => 'owner@smartkos.test'], [
+            'name' => 'Pemilik Kos', 'role' => 'owner', 'is_active' => true, 'password' => 'password', 'must_change_password' => true,
         ]);
-        User::updateOrCreate(['email' => 'admin@smartkos.test'], [
-            'name' => 'Admin Kos', 'role' => 'admin', 'is_active' => true, 'password' => 'password',
+        User::firstOrCreate(['email' => 'admin@smartkos.test'], [
+            'name' => 'Admin Kos', 'role' => 'admin', 'is_active' => true, 'password' => 'password', 'must_change_password' => true,
         ]);
 
         $count = (int) config('kos.room_count', 5);

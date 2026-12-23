@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 /** Tagihan listrik/air untuk seluruh bangunan (bukan per kamar). */
 class UtilityBill extends Model
 {
-    use HasFactory;
+    use Auditable, HasFactory;
 
     protected $fillable = ['type', 'period', 'meter_start', 'meter_end', 'amount', 'paid_at', 'notes'];
 

@@ -12,9 +12,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Di Vercel semua request lewat proxy; percayai header-nya agar HTTPS dan IP pengunjung benar
+        if (getenv('VERCEL')) {
+            $middleware->trustProxies(at: '*');
+        }
         $middleware->alias([
             'owner' => \App\Http\Middleware\EnsureOwner::class,
+            'staff' => \App\Http\Middleware\EnsureStaff::class,
+            'nostore' => \App\Http\Middleware\NoStore::class,
+            'active' => \App\Http\Middleware\EnsureActive::class,
         ]);
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
     })

@@ -29,7 +29,7 @@
                         <a target="_blank" class="btn btn-secondary btn-sm mt-3" href="https://wa.me/{{ $lease->tenant->whatsapp_number }}">💬 WhatsApp</a>
                     @endif
                 </div>
-                <form method="POST" action="{{ route('leases.checkout', $lease) }}" class="rounded-lg border border-red-200 bg-red-50 p-3 space-y-2" onsubmit="return confirm('Proses check-out penghuni ini?')">
+                <form method="POST" action="{{ route('leases.checkout', $lease) }}" id="checkout" class="rounded-lg border border-red-200 bg-red-50 p-3 space-y-2 scroll-mt-20" data-confirm="Proses check-out penghuni ini?">
                     @csrf
                     <div class="font-semibold text-red-800">Check-out</div>
                     <div><label class="label">Tanggal keluar</label><input class="input" type="date" name="end_date" value="{{ now()->toDateString() }}" required></div>

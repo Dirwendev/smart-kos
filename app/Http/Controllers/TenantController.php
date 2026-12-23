@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class TenantController extends Controller
 {
     public function index(Request $request)
     {
-        $tenants = Tenant::with('activeLease.room')
+        $tenants = Tenant::listed()->with('activeLease.room')
             ->when($request->q, fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'like', "%{$s}%")->orWhere('phone', 'like', "%{$s}%")))
             ->when($request->status === 'aktif', fn ($q) => $q->whereHas('leases', fn ($l) => $l->where('status', 'active')))
             ->when($request->status === 'alumni', fn ($q) => $q->whereDoesntHave('leases', fn ($l) => $l->where('status', 'active')))
@@ -51,10 +52,22 @@ class TenantController extends Controller
 
     public function destroy(Tenant $tenant)
     {
-        if ($tenant->leases()->exists()) {
-            return back()->with('error', 'Penghuni memiliki riwayat sewa sehingga tidak dapat dihapus.');
+        if ($tenant->activeLease()->exists()) {
+            return back()->with('error', "{$tenant->name} masih menempati kamar. Lakukan check-out terlebih dahulu.");
         }
-        $tenant->delete();
+        // Tagihan & pembayaran dipakai laporan laba, jadi tidak boleh ikut hilang
+        if ($tenant->invoices()->exists()) {
+            return back()->with('error', "{$tenant->name} punya riwayat tagihan sehingga tidak dapat dihapus.");
+        }
+
+        DB::transaction(function () use ($tenant) {
+            $account = $tenant->user;
+            $tenant->leases->each->delete(); // riwayat sewa tanpa tagihan (satu per satu agar tercatat di jejak audit)
+            $tenant->delete();
+            if ($account?->isTenant()) {
+                $account->delete();
+            }
+        });
 
         return redirect()->route('tenants.index')->with('success', 'Penghuni dihapus.');
     }

@@ -18,6 +18,10 @@ Pemilik bisa memantau **laba/rugi**, tunggakan, dan okupansi, serta **CCTV** (li
 | Laporan Laba | Laporan laba rugi per rentang tanggal, per bulan, komposisi biaya, **export CSV (Excel)**, cetak |
 | CCTV | Monitor live (HLS / MJPEG / snapshot / iframe NVR), proxy snapshot, log kejadian, tandai ditinjau, webhook NVR, cek kamera offline, notifikasi Telegram |
 | Pengguna | Peran **Pemilik** (akses penuh) dan **Admin** (operasional, tanpa pengaturan/kamera/pengguna) |
+| Pengingat Tagihan | Otomatis tiap hari pukul 08.00 (scheduler): email ke penghuni mulai 3 hari sebelum jatuh tempo, diulang tiap 3 hari, maksimal 5 kali per tagihan, plus ringkasan ke Telegram pemilik. Menu **Pengingat Tagihan** menampilkan daftar dan tombol WhatsApp berpesan siap kirim (untuk penghuni tanpa email). Penyewa melihat banner pengingat di portalnya. Jalankan manual: `php artisan kos:send-reminders` |
+| Keamanan HTTPS | Cookie sesi otomatis hanya lewat HTTPS bila `APP_URL` berawalan `https://`, header keamanan dasar + HSTS, dan sertifikat HTTPS kamera selalu diverifikasi kecuali pemilik mengizinkan untuk kamera di jaringan lokal |
+| Jejak Audit & Backup | Pemilik melihat siapa menambah/mengubah/menghapus data penting (pembayaran, tagihan, sewa, pengguna, dll.). Backup database harian otomatis (`php artisan kos:backup`, pukul 02.00 lewat scheduler) dan manual di menu **Backup Data** |
+| Pendaftaran penyewa | Calon penyewa membuat akun di `/daftar` (peran **Penyewa**), otomatis tercatat di menu Penghuni. Portal `/portal` menampilkan kamar tersedia, sewa, dan tagihan miliknya sendiri. Tidak bisa membuka halaman pengelolaan |
 
 ## Kebutuhan
 
@@ -42,7 +46,8 @@ Buka http://localhost:8000 lalu masuk dengan akun dari seeder:
 | Pemilik | owner@smartkos.test | password |
 | Admin | admin@smartkos.test | password |
 
-> **Ganti password kedua akun ini** di menu Pengguna sebelum aplikasi dipakai sungguhan.
+> Akun bawaan **wajib mengganti password saat login pertama**, dan menjalankan `db:seed` lagi tidak mereset password yang sudah diganti. Semua pengguna bisa mengubah password lewat ikon 🔐 di pojok kanan atas.
+> **Lupa password:** tautan `/lupa-password` mengirim email atur ulang. Isi `MAIL_*` di `.env` dengan SMTP sungguhan; dengan `MAIL_MAILER=log` (bawaan) email hanya ditulis ke `storage/logs/laravel.log`.
 > Untuk produksi, set `KOS_SEED_DEMO=false` sebelum `migrate --seed` agar hanya akun dan 5 kamar kosong yang dibuat.
 
 ### Memakai MySQL (XAMPP)
@@ -100,6 +105,9 @@ Sebagian nilai bisa diubah pemilik di menu **Pengaturan Kos**. Nilai dari menu i
 | `CCTV_SNAPSHOT_REFRESH` | 5 | Interval refresh snapshot (detik) |
 | `CCTV_TIMEOUT` | 5 | Timeout koneksi ke kamera (detik) |
 | `CCTV_HEALTH_CHECK` | false | Cek kamera online/offline tiap 5 menit |
+| `KOS_REMINDERS` | `true` | Pengingat tagihan otomatis (butuh scheduler & SMTP untuk email) |
+| `KOS_REMINDER_BEFORE`, `KOS_REMINDER_REPEAT`, `KOS_REMINDER_MAX`, `KOS_REMINDER_TIME` | `3`, `3`, `5`, `08:00` | Mulai H-n, ulang tiap n hari, batas jumlah, jam kirim |
+| `SESSION_SECURE_COOKIE` | otomatis | `true` memaksa cookie hanya lewat HTTPS (otomatis bila `APP_URL` https) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | – | Notifikasi Telegram (opsional) |
 | `TELEGRAM_NOTIFY_EVENTS` | `person,intrusion,tamper,offline` | Jenis kejadian yang dikirim ke Telegram |
 
@@ -261,3 +269,15 @@ Tes memakai SQLite in-memory. Yang diuji: pembagian listrik/air (termasuk saat 0
 - Pakai HTTPS jika diakses dari luar jaringan lokal.
 - Jalankan `php artisan optimize` setelah deploy (cache config, route, dan view).
 - Untuk tampilan tanpa internet, ganti CDN Tailwind/Chart.js/hls.js dengan file lokal atau build Vite.
+
+## Hosting di Vercel
+
+File pendukung: `vercel.json`, `api/index.php`, `.vercelignore` (PHP lewat runtime komunitas `vercel-php`).
+Disk Vercel tidak permanen, jadi **SQLite tidak bisa dipakai**: siapkan MySQL online.
+
+1. Buat database MySQL online lalu impor `database/smartkos.sql` (data contoh) atau jalankan `php artisan migrate --seed --force` dengan `DB_*` mengarah ke database itu.
+2. Isi Environment Variables di Vercel: `APP_KEY`, `APP_URL` (`https://...`), `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`. Bila database mewajibkan SSL, isi juga `MYSQL_ATTR_SSL_CA` (di Vercel: `/etc/pki/tls/certs/ca-bundle.crt`).
+3. Jalankan `vercel --prod`.
+4. **Segera** login dan ganti password kedua akun bawaan, karena password awalnya tertulis di README ini.
+
+Yang tidak berjalan di Vercel: scheduler (tagihan, denda, dan pengingat otomatis; pakai tombol/perintah manual), menu Backup Data untuk MySQL, dan penyimpanan permanen gambar snapshot kejadian CCTV.

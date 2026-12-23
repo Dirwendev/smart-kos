@@ -66,6 +66,7 @@ class CameraController extends Controller
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
         $data['is_active'] = $request->boolean('is_active');
+        $data['insecure_tls'] = $request->boolean('insecure_tls');
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
         return $data;
